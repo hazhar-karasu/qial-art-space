@@ -1,0 +1,45 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="page-section">
+
+    <span class="eyebrow">ART COLLECTION</span>
+
+    <h1>Галерея Qial</h1>
+
+    <p class="section-description">
+        Пространство, где встречаются разные идеи и формы искусства.
+    </p>
+
+    <div class="artwork-grid">
+
+        {% for art in artworks %}
+
+        <div class="artwork-card">
+
+            <span class="artwork-number">
+                ARTWORK #{{ art[0] }}
+            </span>
+
+            <h3>{{ art[1] }}</h3>
+
+            <p>{{ art[2] }}</p>
+
+        </div>
+
+        {% else %}
+
+        <div class="empty-gallery">
+            <h2>Галерея пока пуста</h2>
+            <p>Совсем скоро здесь появятся новые работы.</p>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endblock %}

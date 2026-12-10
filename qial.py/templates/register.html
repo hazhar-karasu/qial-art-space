@@ -1,0 +1,75 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="auth-container">
+
+    <div class="auth-card">
+
+        <span class="eyebrow">JOIN THE COMMUNITY</span>
+
+        <h1>Создай свой аккаунт</h1>
+
+        <p class="auth-description">
+            Добро пожаловать в творческое пространство Qial.
+        </p>
+
+        {% if error %}
+            <div class="error-message">
+                {{ error }}
+            </div>
+        {% endif %}
+
+        <form action="/register" method="post">
+
+            <label>Имя пользователя</label>
+            <input
+                type="text"
+                name="username"
+                placeholder="Введите имя"
+                minlength="3"
+                required
+            >
+
+            <label>Электронная почта</label>
+            <input
+                type="email"
+                name="email"
+                placeholder="example@email.com"
+                required
+            >
+
+            <label>Пароль</label>
+            <input
+                type="password"
+                name="password"
+                placeholder="Минимум 8 символов"
+                minlength="8"
+                required
+            >
+
+            <label>Повторите пароль</label>
+            <input
+                type="password"
+                name="confirm_password"
+                placeholder="Повторите пароль"
+                required
+            >
+
+            <button type="submit" class="btn primary full">
+                Зарегистрироваться
+            </button>
+
+        </form>
+
+        <p class="auth-bottom">
+            Уже есть аккаунт?
+            <a href="/login">Войти</a>
+        </p>
+
+    </div>
+
+</section>
+
+{% endblock %}

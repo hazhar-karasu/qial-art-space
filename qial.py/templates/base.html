@@ -1,0 +1,39 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Qial — Art Space</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+    <header class="navbar">
+
+        <a href="/" class="logo">Qial<span>.</span></a>
+
+        <nav>
+            <a href="/">Главная</a>
+            <a href="/artworks">Галерея</a>
+            <a href="/register">Регистрация</a>
+            <a href="/login">Войти</a>
+        </nav>
+
+    </header>
+
+    <main>
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer>
+        <p>Qial © 2026 — Твоё воображение, твоё искусство.</p>
+    </footer>
+
+</body>
+</html>
