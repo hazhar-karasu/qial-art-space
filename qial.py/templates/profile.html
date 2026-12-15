@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой профиль — Qial</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+    <header>
+        <h2>Qial.</h2>
+
+        <nav>
+            <a href="/">Главная</a>
+            <a href="/artworks">Галерея</a>
+            <a href="/profile">Мой профиль</a>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="profile">
+            <h1>Личный кабинет</h1>
+
+            <h2>Добро пожаловать, {{ username }}!</h2>
+
+            <p>Email: {{ email }}</p>
+
+            <p>
+                О себе:
+                {{ bio if bio else "Описание пока не добавлено." }}
+            </p>
+        </section>
+
+        <section class="upload-section">
+            <h2>Добавить рисунок</h2>
+
+            <form
+                action="/artworks/add"
+                method="post"
+                enctype="multipart/form-data"
+            >
+
+                <input
+                    type="text"
+                    name="title"
+                    placeholder="Название рисунка"
+                    required
+                >
+
+                <textarea
+                    name="description"
+                    placeholder="Описание рисунка"
+                ></textarea>
+
+                <input
+                    type="text"
+                    name="category"
+                    placeholder="Категория"
+                >
+
+                <label>Выбери изображение:</label>
+
+                <input
+                    type="file"
+                    name="image"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    required
+                >
+
+                <button type="submit">
+                    Опубликовать рисунок
+                </button>
+
+            </form>
+        </section>
+
+        <section class="my-artworks">
+            <h2>Мои рисунки</h2>
+
+            {% if artworks %}
+
+                <div class="artworks-grid">
+
+                    {% for artwork in artworks %}
+
+                        <div class="artwork-card">
+
+                            <img
+                                src="{{ artwork[3] }}"
+                                alt="{{ artwork[1] }}"
+                            >
+
+                            <h3>{{ artwork[1] }}</h3>
+
+                            <p>{{ artwork[2] or "Без описания" }}</p>
+
+                            <p>Категория: {{ artwork[4] or "Не указана" }}</p>
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <p>Ты пока не добавил ни одного рисунка.</p>
+
+            {% endif %}
+        </section>
+
+        <form action="/logout" method="post">
+            <button type="submit">Выйти из аккаунта</button>
+        </form>
+
+    </main>
+
+</body>
+</html>

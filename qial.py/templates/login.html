@@ -1,34 +1,60 @@
 
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход — Qial</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
 
-{% block content %}
+    <header>
+        <h2>Qial.</h2>
+        <nav>
+            <a href="/">Главная</a>
+            <a href="/artworks">Галерея</a>
+            <a href="/register">Регистрация</a>
+        </nav>
+    </header>
 
-<section class="auth-container">
+    <main>
+        <section class="login-section">
 
-    <div class="auth-card">
+            <h1>С возвращением!</h1>
+            <p>Войди в свой аккаунт Qial.</p>
 
-        <span class="eyebrow">WELCOME BACK</span>
+            {% if error %}
+                <p class="error">{{ error }}</p>
+            {% endif %}
 
-        <h1>С возвращением!</h1>
+            <form action="/login" method="post">
 
-        <p class="auth-description">
-            Войди в свой аккаунт Qial.
-        </p>
+                <input
+                    type="text"
+                    name="username"
+                    placeholder="Логин или Email"
+                    required
+                >
 
-        <p class="section-description">
-            Функция авторизации находится в разработке.
-        </p>
+                <input
+                    type="password"
+                    name="password"
+                    placeholder="Пароль"
+                    required
+                >
 
-        <a href="/register" class="btn primary full">
-            Создать аккаунт
-        </a>
+                <button type="submit">Войти</button>
 
-        <p class="auth-bottom">
-            <a href="/">Вернуться на главную</a>
-        </p>
+            </form>
 
-    </div>
+            <p>
+                Нет аккаунта?
+                <a href="/register">Создать аккаунт</a>
+            </p>
 
-</section>
+        </section>
+    </main>
 
-{% endblock %}
+</body>
+</html>

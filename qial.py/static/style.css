@@ -305,7 +305,7 @@ a {
 }
 
 
-/* ГАЛЕРЕЯ */
+
 
 .page-section {
     padding: 80px 9%;
@@ -334,7 +334,6 @@ a {
 }
 
 
-/* ПОДВАЛ */
 
 footer {
     padding: 30px;
@@ -345,7 +344,7 @@ footer {
 }
 
 
-/* АДАПТАЦИЯ ПОД ТЕЛЕФОН */
+
 
 @media (max-width: 800px) {
 
@@ -391,4 +390,162 @@ footer {
     .art-circle span {
         font-size: 100px;
     }
+}
+
+body {
+    margin: 0;
+    background: #101827;
+    color: #dce7ff;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 25px 8%;
+}
+
+header h2 {
+    color: #b9c9e8;
+}
+
+nav {
+    display: flex;
+    gap: 25px;
+}
+
+a {
+    color: #b9c9e8;
+    text-decoration: none;
+}
+
+a:hover {
+    color: white;
+}
+
+.hero {
+    text-align: center;
+    padding: 110px 20px;
+}
+
+.hero h1 {
+    font-size: 42px;
+    max-width: 750px;
+    margin: 20px auto;
+}
+
+.subtitle {
+    color: #829bc9;
+    letter-spacing: 3px;
+}
+
+.description {
+    max-width: 600px;
+    margin: 20px auto 35px;
+    line-height: 1.7;
+    color: #aab8d1;
+}
+
+.buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.button {
+    background: #829bc9;
+    color: #101827;
+    padding: 13px 22px;
+    border-radius: 7px;
+}
+
+.button.secondary {
+    background: transparent;
+    color: #b9c9e8;
+    border: 1px solid #829bc9;
+}
+
+.features {
+    display: flex;
+    justify-content: center;
+    gap: 25px;
+    padding: 30px 8% 80px;
+    flex-wrap: wrap;
+}
+
+.feature {
+    background: #192438;
+    padding: 25px;
+    border-radius: 12px;
+    width: 230px;
+}
+
+.feature p {
+    color: #aab8d1;
+    line-height: 1.6;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #829bc9;
+}
+.profile,
+.upload-section,
+.my-artworks {
+    max-width: 1000px;
+    margin: 40px auto;
+    padding: 25px;
+}
+
+.upload-section form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.upload-section input,
+.upload-section textarea {
+    padding: 13px;
+    border: 1px solid #829bc9;
+    border-radius: 7px;
+    background: #192438;
+    color: #dce7ff;
+}
+
+.upload-section textarea {
+    min-height: 100px;
+}
+
+.upload-section button {
+    padding: 13px;
+    border: none;
+    border-radius: 7px;
+    background: #829bc9;
+    cursor: pointer;
+}
+
+.artworks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 25px;
+}
+
+.artwork-card {
+    padding: 15px;
+    background: #192438;
+    border-radius: 12px;
+}
+
+.artwork-card img {
+    width: 100%;
+    height: 250px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.artwork-card p {
+    color: #aab8d1;
 }
