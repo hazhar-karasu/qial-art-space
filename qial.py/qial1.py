@@ -33,18 +33,19 @@ pwd_context = CryptContext(
     deprecated="auto"
 )
 
-
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request, registered: int = 0):
+
+    username = request.session.get("username")
 
     return templates.TemplateResponse(
         request=request,
         name="home.html",
         context={
-            "registered": registered
+            "registered": registered,
+            "username": username
         }
     )
-
 
 #регистрауия
 @app.get("/register", response_class=HTMLResponse)
