@@ -1,66 +1,134 @@
+from pathlib import Path
+from urllib.parse import urlparse, parse_qs
+from uuid import uuid4
+import os
+import re
 
-from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi import FastAPI, Request, Form, File, UploadFile
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 from passlib.context import CryptContext
-from fastapi import UploadFile, File
-from pathlib import Path
-from uuid import uuid4
 
 from database import connect_db
 
 
+BASE_DIR = Path(__file__).resolve().parent
+STATIC_DIR = BASE_DIR / "static"
+UPLOAD_DIR = STATIC_DIR / "uploads"
+TEMPLATES_DIR = BASE_DIR / "templates"
 
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="Qial - Art Space")
+app = FastAPI(title="Qial Art Space")
 
 app.add_middleware(
     SessionMiddleware,
-    secret_key="afa4c17daf6403935898d7d96e37ce15a200f57b6871c4d1ce851509cf18b9dd"
+    secret_key=os.getenv("SESSION_SECRET", "qial-local-dev-change-before-publishing"),
+    same_site="lax",
+    https_only=False
 )
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-UPLOAD_DIR = Path("static/uploads")
-UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
-templates = Jinja2Templates(directory="templates")
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-pwd_context = CryptContext(
-    schemes=["bcrypt"],
-    deprecated="auto"
-)
+ALLOWED_TYPES = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp"
+}
 
-@app.get("/", response_class=HTMLResponse)
-def home(request: Request, registered: int = 0):
+MAX_IMAGE_SIZE = 5 * 1024 * 1024
 
-    username = request.session.get("username")
 
+def get_music_embed(url: str | None) -> str | None:
+    if not url:
+        return None
+
+    try:
+        parsed = urlparse(url.strip())
+
+        if parsed.scheme not in ("https", "http"):
+            return None
+
+        host = (parsed.hostname or "").lower()
+        path = parsed.path.strip("/").split("/")
+
+        video_id = None
+
+        # Обычная ссылка ютуб
+        if host in ("youtube.com", "www.youtube.com", "m.youtube.com"):
+            if path[0] == "watch":
+                video_id = parse_qs(parsed.query).get("v", [None])[0]
+
+            elif len(path) >= 2 and path[0] in ("embed", "shorts"):
+                video_id = path[1]
+
+        # Короткая ссылка ютб
+        elif host == "youtu.be":
+            video_id = path[0]
+
+        if video_id and re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id):
+            return f"https://www.youtube-nocookie.com/embed/{video_id}"
+
+        #спотифай
+        if host == "open.spotify.com":
+            if len(path) >= 2 and path[0] in ("track", "album", "playlist"):
+                music_type = path[0]
+                music_id = path[1]
+
+                if re.fullmatch(r"[A-Za-z0-9]+", music_id):
+                    return f"https://open.spotify.com/embed/{music_type}/{music_id}"
+
+    except ValueError:
+        return None
+
+    return None
+
+
+def add_music_embed_to_artworks(artworks, music_url_index):
+    result = []
+
+    for artwork in artworks:
+        embed_url = get_music_embed(artwork[music_url_index])
+        result.append(tuple(artwork) + (embed_url,))
+
+    return result
+
+
+def redirect_to(url):
+    return RedirectResponse(url=url, status_code=303)
+
+
+
+@app.get("/")
+def home(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="home.html",
         context={
-            "registered": registered,
-            "username": username
+            "username": request.session.get("username"),
+            "registered": request.query_params.get("registered")
         }
     )
 
-#регистрауия
-@app.get("/register", response_class=HTMLResponse)
-def register_page(request: Request):
 
+
+
+@app.get("/register")
+def register_page(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="register.html",
-        context={
-            "error": None
-        }
+        context={"error": None}
     )
 
 
-@app.post("/register", response_class=HTMLResponse)
+@app.post("/register")
 def register(
     request: Request,
     username: str = Form(...),
@@ -68,54 +136,37 @@ def register(
     password: str = Form(...),
     confirm_password: str = Form(...)
 ):
-
     username = username.strip()
     email = email.strip().lower()
 
+    error = None
+
     if len(username) < 3:
+        error = "Имя пользователя должно содержать минимум 3 символа."
+
+    elif len(password) < 8:
+        error = "Пароль должен содержать минимум 8 символов."
+
+    elif len(password.encode("utf-8")) > 72:
+        error = "Пароль слишком длинный для bcrypt."
+
+    elif password != confirm_password:
+        error = "Пароли не совпадают."
+
+    if error:
         return templates.TemplateResponse(
             request=request,
             name="register.html",
-            context={
-                "error": "Имя должно содержать минимум 3 символа."
-            },
-            status_code=400
+            context={"error": error}
         )
 
-    if len(password) < 8:
-        return templates.TemplateResponse(
-            request=request,
-            name="register.html",
-            context={
-                "error": "Пароль должен содержать минимум 8 символов."
-            },
-            status_code=400
-        )
-
-    if password != confirm_password:
-        return templates.TemplateResponse(
-            request=request,
-            name="register.html",
-            context={
-                "error": "Пароли не совпадают."
-            },
-            status_code=400
-        )
-
-    db = None
-    cursor = None
+    conn = connect_db()
+    cursor = conn.cursor()
 
     try:
-        db = connect_db()
-        cursor = db.cursor()
-
         cursor.execute(
-            """
-            SELECT 1 FROM users
-            WHERE LOWER(email) = %s
-            OR LOWER(username) = %s
-            """,
-            (email, username.lower())
+            "SELECT id FROM users WHERE username = %s OR email = %s",
+            (username, email)
         )
 
         existing_user = cursor.fetchone()
@@ -124,10 +175,7 @@ def register(
             return templates.TemplateResponse(
                 request=request,
                 name="register.html",
-                context={
-                    "error": "Такая почта или имя пользователя уже заняты."
-                },
-                status_code=400
+                context={"error": "Такое имя или email уже зарегистрированы."}
             )
 
         password_hash = pwd_context.hash(password)
@@ -140,143 +188,95 @@ def register(
             (username, email, password_hash)
         )
 
-        db.commit()
+        conn.commit()
 
-        return RedirectResponse(
-            url="/?registered=1",
-            status_code=303
-        )
-
-    except Exception as e:
-        import traceback
-
-        print("ОШИБКА РЕГИСТРАЦИИ:", e)
-        traceback.print_exc()
-
-        if db:
-            db.rollback()
-
-        return templates.TemplateResponse(
-            request=request,
-            name="register.html",
-            context={
-                "error": "Не удалось выполнить регистрацию. Попробуйте позже."
-            },
-            status_code=500
-        )
+    except Exception:
+        conn.rollback()
+        raise
 
     finally:
-        if cursor:
-            cursor.close()
+        cursor.close()
+        conn.close()
 
-        if db:
-            db.close()
+    return redirect_to("/?registered=1")
 
 
-#автлризация
 
-@app.get("/login", response_class=HTMLResponse)
+
+@app.get("/login")
 def login_page(request: Request):
-
     return templates.TemplateResponse(
         request=request,
         name="login.html",
-        context={
-            "error": None
-        }
+        context={"error": None}
     )
 
 
-@app.post("/login", response_class=HTMLResponse)
+@app.post("/login")
 def login(
     request: Request,
     username: str = Form(...),
     password: str = Form(...)
 ):
+    username = username.strip()
 
-    db = None
-    cursor = None
+    conn = connect_db()
+    cursor = conn.cursor()
 
     try:
-        db = connect_db()
-        cursor = db.cursor()
-
-        login_value = username.strip().lower()
-
         cursor.execute(
             """
-            SELECT id, username, email, password_hash
+            SELECT id, username, password_hash
             FROM users
-            WHERE LOWER(username) = %s
-            OR LOWER(email) = %s
+            WHERE username = %s
             """,
-            (login_value, login_value)
+            (username,)
         )
 
         user = cursor.fetchone()
 
-        if (
-            not user
-            or not user[3]
-            or not pwd_context.verify(password, user[3])
-        ):
-            return templates.TemplateResponse(
-                request=request,
-                name="login.html",
-                context={
-                    "error": "Неверный логин или пароль."
-                },
-                status_code=401
-            )
+    finally:
+        cursor.close()
+        conn.close()
 
-        request.session.clear()
-        request.session["user_id"] = user[0]
-        request.session["username"] = user[1]
+    valid_password = False
 
-        return RedirectResponse(
-            url="/profile",
-            status_code=303
-        )
+    if user and user[2]:
+        try:
+            valid_password = pwd_context.verify(password, user[2])
+        except (ValueError, TypeError):
+            valid_password = False
 
-    except Exception as e:
-        print("ОШИБКА АВТОРИЗАЦИИ:", e)
-
+    if not valid_password:
         return templates.TemplateResponse(
             request=request,
             name="login.html",
-            context={
-                "error": "Не удалось выполнить вход."
-            },
-            status_code=500
+            context={"error": "Неверное имя пользователя или пароль."}
         )
 
-    finally:
-        if cursor:
-            cursor.close()
+    request.session.clear()
+    request.session["user_id"] = user[0]
+    request.session["username"] = user[1]
 
-        if db:
-            db.close()
+    return redirect_to("/profile")
 
 
-@app.get("/profile", response_class=HTMLResponse)
+
+
+@app.get("/profile")
 def profile(request: Request):
-
     user_id = request.session.get("user_id")
 
     if not user_id:
-        return RedirectResponse("/login", status_code=303)
+        return redirect_to("/login")
 
-    db = None
-    cursor = None
+    conn = connect_db()
+    cursor = conn.cursor()
 
     try:
-        db = connect_db()
-        cursor = db.cursor()
-
-    
         cursor.execute(
             """
-            SELECT username, email, bio
+            SELECT id, username, email, bio
             FROM users
             WHERE id = %s
             """,
@@ -287,196 +287,213 @@ def profile(request: Request):
 
         if not user:
             request.session.clear()
-            return RedirectResponse("/login", status_code=303)
+            return redirect_to("/login")
 
-        
         cursor.execute(
             """
-            SELECT id, title, description, image_path, category, created_at
+            SELECT
+                id,
+                title,
+                description,
+                image_path,
+                category,
+                created_at,
+                song_title,
+                song_artist,
+                song_url
             FROM artworks
             WHERE user_id = %s
-            ORDER BY id DESC
+            ORDER BY created_at DESC, id DESC
             """,
             (user_id,)
         )
 
         artworks = cursor.fetchall()
 
-        return templates.TemplateResponse(
-            request=request,
-            name="profile.html",
-            context={
-                "username": user[0],
-                "email": user[1],
-                "bio": user[2],
-                "artworks": artworks
-            }
-        )
-
-    except Exception as e:
-        print("ОШИБКА ЛИЧНОГО КАБИНЕТА:", e)
-        return HTMLResponse(
-            "Не удалось загрузить личный кабинет.",
-            status_code=500
-        )
-
     finally:
-        if cursor:
-            cursor.close()
+        cursor.close()
+        conn.close()
 
-        if db:
-            db.close()
+    artworks = add_music_embed_to_artworks(artworks, 8)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="profile.html",
+        context={
+            "user": user,
+            "username": user[1],
+            "email": user[2],
+            "bio": user[3],
+            "artworks": artworks,
+            "error": None
+        }
+    )
+
 
 @app.post("/logout")
 def logout(request: Request):
-
     request.session.clear()
+    return redirect_to("/")
 
-    return RedirectResponse(
-        url="/",
-        status_code=303
-    )
 
 @app.post("/artworks/add")
 async def add_artwork(
     request: Request,
     title: str = Form(...),
     description: str = Form(""),
-    category: str = Form(""),
-    image: UploadFile = File(...)
+    category: str = Form(...),
+    image: UploadFile = File(...),
+    song_title: str = Form(""),
+    song_artist: str = Form(""),
+    song_url: str = Form("")
 ):
     user_id = request.session.get("user_id")
 
     if not user_id:
-        return RedirectResponse("/login", status_code=303)
+        await image.close()
+        return redirect_to("/login")
 
-    allowed_types = {
-        "image/jpeg": ".jpg",
-        "image/png": ".png",
-        "image/webp": ".webp",
-        "image/gif": ".gif"
+    title = title.strip()
+    description = description.strip()
+    category = category.strip()
+    song_title = song_title.strip()
+    song_artist = song_artist.strip()
+    song_url = song_url.strip()
+
+    if not title or len(title) > 150:
+        await image.close()
+        return redirect_to("/profile?error=title")
+
+    if not category or len(category) > 100:
+        await image.close()
+        return redirect_to("/profile?error=category")
+
+    if len(song_title) > 200 or len(song_artist) > 150:
+        await image.close()
+        return redirect_to("/profile?error=music")
+
+    if song_url and not get_music_embed(song_url):
+        await image.close()
+        return redirect_to("/profile?error=music_url")
+
+    if image.content_type not in ALLOWED_TYPES:
+        await image.close()
+        return redirect_to("/profile?error=image_type")
+
+    extension = ALLOWED_TYPES[image.content_type]
+
+    try:
+        image_data = await image.read(MAX_IMAGE_SIZE + 1)
+    finally:
+        await image.close()
+
+    if not image_data or len(image_data) > MAX_IMAGE_SIZE:
+        return redirect_to("/profile?error=image_size")
+
+   
+    signatures = {
+        ".jpg": image_data.startswith(b"\xff\xd8\xff"),
+        ".png": image_data.startswith(b"\x89PNG\r\n\x1a\n"),
+        ".webp": (
+            len(image_data) >= 12
+            and image_data[:4] == b"RIFF"
+            and image_data[8:12] == b"WEBP"
+        )
     }
 
-    if image.content_type not in allowed_types:
-        return HTMLResponse(
-            "Можно загружать только JPG, PNG, WEBP или GIF.",
-            status_code=400
-        )
+    if not signatures[extension]:
+        return redirect_to("/profile?error=image_type")
 
-    if not title.strip():
-        return HTMLResponse(
-            "Укажи название рисунка.",
-            status_code=400
-        )
-
-    image_data = await image.read()
-
-    if len(image_data) > 5 * 1024 * 1024:
-        return HTMLResponse(
-            "Размер изображения не должен превышать 5 МБ.",
-            status_code=400
-        )
-
-    if not image_data:
-        return HTMLResponse(
-            "Выбери изображение.",
-            status_code=400
-        )
-
-    extension = allowed_types[image.content_type]
     filename = f"{uuid4().hex}{extension}"
     file_path = UPLOAD_DIR / filename
+    image_path = f"/static/uploads/{filename}"
 
-    db = None
-    cursor = None
+    conn = connect_db()
+    cursor = conn.cursor()
 
     try:
         file_path.write_bytes(image_data)
 
-        db = connect_db()
-        cursor = db.cursor()
-
         cursor.execute(
             """
-            INSERT INTO artworks
-            (user_id, title, description, image_path, category)
-            VALUES (%s, %s, %s, %s, %s)
+            INSERT INTO artworks (
+                user_id,
+                title,
+                description,
+                image_path,
+                category,
+                song_title,
+                song_artist,
+                song_url
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
             """,
             (
                 user_id,
-                title.strip(),
-                description.strip(),
-                f"/static/uploads/{filename}",
-                category.strip()
+                title,
+                description,
+                image_path,
+                category,
+                song_title or None,
+                song_artist or None,
+                song_url or None
             )
         )
 
-        db.commit()
+        conn.commit()
 
-        return RedirectResponse(
-            url="/profile",
-            status_code=303
-        )
-
-    except Exception as e:
-        print("ОШИБКА ДОБАВЛЕНИЯ РИСУНКА:", e)
-
-        if db:
-            db.rollback()
-
-        if file_path.exists():
-            file_path.unlink()
-
-        return HTMLResponse(
-            "Не удалось загрузить рисунок.",
-            status_code=500
-        )
+    except Exception:
+        conn.rollback()
+        file_path.unlink(missing_ok=True)
+        raise
 
     finally:
-        if cursor:         
-            cursor.close()
+        cursor.close()
+        conn.close()
 
-        if db:
-            db.close()
-
-        await image.close()
+    return redirect_to("/profile?uploaded=1")
 
 
-@app.get("/artworks", response_class=HTMLResponse)
-def get_artworks(request: Request):
 
-    db = None
-    cursor = None
+
+@app.get("/artworks")
+def artworks_page(request: Request):
+    conn = connect_db()
+    cursor = conn.cursor()
 
     try:
-        db = connect_db()
-        cursor = db.cursor()
-
         cursor.execute(
-            "SELECT * FROM artworks ORDER BY id DESC"
+            """
+            SELECT
+                artworks.id,
+                artworks.title,
+                artworks.description,
+                artworks.image_path,
+                artworks.category,
+                artworks.created_at,
+                users.username,
+                artworks.song_title,
+                artworks.song_artist,
+                artworks.song_url
+            FROM artworks
+            JOIN users ON artworks.user_id = users.id
+            ORDER BY artworks.created_at DESC, artworks.id DESC
+            """
         )
 
         artworks = cursor.fetchall()
 
-        return templates.TemplateResponse(
-            request=request,
-            name="artworks.html",
-            context={
-                "artworks": artworks
-            }
-        )
-
-    except Exception as e:
-        print("ОШИБКА ГАЛЕРЕИ:", e)
-
-        return HTMLResponse(
-            "Не удалось загрузить галерею.",
-            status_code=500
-        )
-
     finally:
-        if cursor:
-            cursor.close()
+        cursor.close()
+        conn.close()
 
-        if db:
-            db.close()
+    artworks = add_music_embed_to_artworks(artworks, 9)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="artworks.html",
+        context={
+            "artworks": artworks,
+            "username": request.session.get("username")
+        }
+    )

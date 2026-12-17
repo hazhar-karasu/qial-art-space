@@ -23,9 +23,54 @@
                 ARTWORK #{{ art[0] }}
             </span>
 
+            <img
+                src="{{ art[3] }}"
+                alt="{{ art[1] }}"
+                style="width:100%; border-radius:12px;"
+            >
+
             <h3>{{ art[1] }}</h3>
 
-            <p>{{ art[2] }}</p>
+            <p>{{ art[2] or "Без описания" }}</p>
+
+            <p>
+                <small>Художник: {{ art[9] }}</small>
+            </p>
+
+            {% if art[4] %}
+                <p>Категория: {{ art[4] }}</p>
+            {% endif %}
+
+            {% if art[7] and art[8] %}
+
+                <div class="music-section">
+
+                    <p>♫ Музыкальное сопровождение</p>
+
+                    <strong>{{ art[6] }}</strong>
+                    <p>{{ art[7] }}</p>
+
+                    {% if art[10] %}
+                        <iframe
+                            src="{{ art[10] }}"
+                            width="100%"
+                            height="152"
+                            frameborder="0"
+                            allow="autoplay; encrypted-media"
+                            loading="lazy"
+                            allowfullscreen>
+                        </iframe>
+                    {% else %}
+                        <a href="{{ art[8] }}"
+                           target="_blank"
+                           rel="noopener noreferrer">
+                            Открыть композицию
+                        </a>
+                    {% endif %}
+
+                </div>
+
+            {% endif %}
 
         </div>
 

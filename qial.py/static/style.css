@@ -549,3 +549,25 @@ footer {
 .artwork-card p {
     color: #aab8d1;
 }
+
+.music-section {
+    margin-top: 18px;
+    padding: 16px;
+    border-radius: 14px;
+    background: rgba(30, 40, 65, 0.08);
+}
+
+.music-section h3 {
+    margin-bottom: 8px;
+}
+
+.music-section p {
+    margin-bottom: 12px;
+}
+
+.music-section iframe {
+    display: block;
+    border: none;
+    border-radius: 12px;
+    margin-top: 12px;
+}

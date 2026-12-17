@@ -10,114 +10,186 @@
 
 <body>
 
-    <header>
-        <h2>Qial.</h2>
+<header>
+    <h2>Qial.</h2>
 
-        <nav>
-            <a href="/">Главная</a>
-            <a href="/artworks">Галерея</a>
-            <a href="/profile">Мой профиль</a>
-        </nav>
-    </header>
+    <nav>
+        <a href="/">Главная</a>
+        <a href="/artworks">Галерея</a>
+        <a href="/profile">Мой профиль</a>
+    </nav>
+</header>
 
-    <main>
+<main>
 
-        <section class="profile">
-            <h1>Личный кабинет</h1>
+    <section class="profile">
+        <h1>Личный кабинет</h1>
 
-            <h2>Добро пожаловать, {{ username }}!</h2>
+        <h2>Добро пожаловать, {{ username }}!</h2>
 
-            <p>Email: {{ email }}</p>
+        <p>Email: {{ email }}</p>
 
-            <p>
-                О себе:
-                {{ bio if bio else "Описание пока не добавлено." }}
-            </p>
-        </section>
+        <p>
+            О себе:
+            {{ bio if bio else "Описание пока не добавлено." }}
+        </p>
+    </section>
 
-        <section class="upload-section">
-            <h2>Добавить рисунок</h2>
+    <section class="upload-section">
 
-            <form
-                action="/artworks/add"
-                method="post"
-                enctype="multipart/form-data"
+        <h2>Добавить рисунок</h2>
+
+        <form
+            action="/artworks/add"
+            method="post"
+            enctype="multipart/form-data"
+        >
+
+            <input
+                type="text"
+                name="title"
+                placeholder="Название рисунка"
+                required
             >
 
-                <input
-                    type="text"
-                    name="title"
-                    placeholder="Название рисунка"
-                    required
-                >
+            <textarea
+                name="description"
+                placeholder="Описание рисунка"
+            ></textarea>
 
-                <textarea
-                    name="description"
-                    placeholder="Описание рисунка"
-                ></textarea>
+            <input
+                type="text"
+                name="category"
+                placeholder="Категория"
+            >
 
-                <input
-                    type="text"
-                    name="category"
-                    placeholder="Категория"
-                >
+            <label>Выбери изображение:</label>
 
-                <label>Выбери изображение:</label>
+            <input
+                type="file"
+                name="image"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                required
+            >
 
-                <input
-                    type="file"
-                    name="image"
-                    accept="image/jpeg,image/png,image/webp,image/gif"
-                    required
-                >
+            <hr>
 
-                <button type="submit">
-                    Опубликовать рисунок
-                </button>
+            <h3>♫ Музыкальное сопровождение</h3>
 
-            </form>
-        </section>
+            <p>
+                Добавь композицию, которая передаёт настроение
+                твоего рисунка.
+            </p>
 
-        <section class="my-artworks">
-            <h2>Мои рисунки</h2>
+            <input
+                type="text"
+                name="song_title"
+                placeholder="Название песни"
+            >
 
-            {% if artworks %}
+            <input
+                type="text"
+                name="song_artist"
+                placeholder="Исполнитель"
+            >
 
-                <div class="artworks-grid">
+            <input
+                type="url"
+                name="song_url"
+                placeholder="Ссылка на YouTube или Spotify"
+            >
 
-                    {% for artwork in artworks %}
+            <button type="submit">
+                Опубликовать рисунок
+            </button>
 
-                        <div class="artwork-card">
-
-                            <img
-                                src="{{ artwork[3] }}"
-                                alt="{{ artwork[1] }}"
-                            >
-
-                            <h3>{{ artwork[1] }}</h3>
-
-                            <p>{{ artwork[2] or "Без описания" }}</p>
-
-                            <p>Категория: {{ artwork[4] or "Не указана" }}</p>
-
-                        </div>
-
-                    {% endfor %}
-
-                </div>
-
-            {% else %}
-
-                <p>Ты пока не добавил ни одного рисунка.</p>
-
-            {% endif %}
-        </section>
-
-        <form action="/logout" method="post">
-            <button type="submit">Выйти из аккаунта</button>
         </form>
 
-    </main>
+    </section>
+
+    <section class="my-artworks">
+
+        <h2>Мои рисунки</h2>
+
+        {% if artworks %}
+
+            <div class="artworks-grid">
+
+                {% for artwork in artworks %}
+
+                    <div class="artwork-card">
+
+                        <img
+                            src="{{ artwork[3] }}"
+                            alt="{{ artwork[1] }}"
+                        >
+
+                        <h3>{{ artwork[1] }}</h3>
+
+                        <p>
+                            {{ artwork[2] or "Без описания" }}
+                        </p>
+
+                        <p>
+                            Категория:
+                            {{ artwork[4] or "Не указана" }}
+                        </p>
+
+                        {% if artwork[7] and artwork[8] %}
+
+                            <div class="music-section">
+
+                                <h3>♫ {{ artwork[6] }}</h3>
+
+                                <p>{{ artwork[7] }}</p>
+
+                                {% if artwork[9] %}
+
+                                    <iframe
+                                        src="{{ artwork[9] }}"
+                                        width="100%"
+                                        height="152"
+                                        frameborder="0"
+                                        allow="autoplay; encrypted-media"
+                                        loading="lazy"
+                                        allowfullscreen>
+                                    </iframe>
+
+                                {% else %}
+
+                                    <a
+                                        href="{{ artwork[8] }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        Открыть композицию
+                                    </a>
+
+                                {% endif %}
+
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <p>Ты пока не добавил ни одного рисунка.</p>
+
+        {% endif %}
+
+    </section>
+
+    <form action="/logout" method="post">
+        <button type="submit">Выйти из аккаунта</button>
+    </form>
+
+</main>
 
 </body>
 </html>
